@@ -17,10 +17,10 @@ func Test_RootCmd_DefaultGreeting(t *testing.T) {
 
 	// Assert
 	if err != nil {
-		t.Fatal("unexpected error: %v", err)
+		t.Fatalf("unexpected error: %v", err)
 	}
 
-	want := "Hello Gopher\n"
+	want := "Hello, Gopher!\n"
 	if got := out.String(); got != want {
 		t.Errorf("got %q but want %q", got, want)
 	}

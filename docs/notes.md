@@ -63,3 +63,34 @@ cmd/root_test.go:10:9: undefined: NewRootCmd
 FAIL    github.com/xaviatwork/greeter/cmd [build failed]
 FAIL
 ```
+
+> commit #fdb902a
+
+### Hacer que el test pase
+
+Escribimos la mínima cantidad de código para que el test pase.
+
+```go
+func NewRootCmd() *cobra.Command {
+    cmd := &cobra.Command{
+        Use:   "greeter [name]",
+        Short: "Prints a friendly greeting",
+        Args:  cobra.ExactArgs(1),
+        RunE: func(cmd *cobra.Command, args []string) error {
+            _, err := fmt.Fprintf(cmd.OutOrStdout(), "Hello, %s!\n", args[0])
+            return err
+        },
+    }
+    return cmd
+}
+```
+
+Ahora el test debería pasar (*)
+
+> He tenido que añadir la coma entre el "Hello" y el nombre.
+
+```shell
+$ go test ./...
+?       github.com/xaviatwork/greeter   [no test files]
+ok      github.com/xaviatwork/greeter/cmd       0.062s
+```
