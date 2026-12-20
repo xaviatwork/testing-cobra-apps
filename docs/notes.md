@@ -176,3 +176,42 @@ FAIL
 FAIL    github.com/xaviatwork/greeter/cmd       0.066s
 FAIL
 ```
+
+> Commit: #6860cbf
+
+### Hacer que los tests pasen
+
+Para hacer que los nuevos tests pasen, debemos definir el *flag* `--loud`.
+
+Definimos una variable `loud` y si es `true`, convertimos el mensaje de "saludo" a mayúsculas:
+
+```go
+func NewRootCmd() *cobra.Command {
+    var loud bool
+
+    cmd := &cobra.Command{
+        Use:   "greeter [name]",
+        Short: "Prints a friendly greeting",
+        Args:  cobra.ExactArgs(1),
+        RunE: func(cmd *cobra.Command, args []string) error {
+            msg := fmt.Sprintf("Hello, %s!", args[0])
+            if loud {
+                msg = strings.ToUpper(msg)
+            }
+            _, err := fmt.Fprintln(cmd.OutOrStdout(), msg)
+            return err
+        },
+    }
+
+    cmd.Flags().BoolVarP(&loud, "loud", "l", false, "shout the greet (in uppercase)")
+    return cmd
+}
+```
+
+Validamos que, tras definir el *flag*, los tests pasan:
+
+```shell
+$ go test ./...
+?       github.com/xaviatwork/greeter   [no test files]
+ok      github.com/xaviatwork/greeter/cmd       0.065s
+```
