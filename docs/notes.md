@@ -94,3 +94,13 @@ $ go test ./...
 ?       github.com/xaviatwork/greeter   [no test files]
 ok      github.com/xaviatwork/greeter/cmd       0.062s
 ```
+
+> Commit: #145e080
+
+Ahora que tenemos la funcionalidad básica de la aplicación, vamos a añadir nuevos tests para validar los siguientes comportamientos:
+
+1. Añadiremos `--load` / `-l` que hace que el saludo se muestre (devuelva) en mayúsculas.
+1. Que se devuelve un error cuando no se proporciona ningún nombre en la CLI.
+
+> Antes de continuar una de las cosas **clave** a la hora de poder *testear* los comandos de la aplicación es que tenemos que devolver la salida hacia un `io.Writer`, por lo que no debemos usar **nunca** `fmt.Println()` ni nada parecido; la gracia está en que usando `fmt.Fprintln()`, por ejemplo, podemos escribir hacia `os.Stdout()` o podemos capturar la salida en un `bytes.Buffer` (que implementa `io.Writer`) de manera que podemos capturar la salida esperada con la obtenida en los tests.
+
