@@ -7,8 +7,12 @@ import (
 	"github.com/spf13/cobra"
 )
 
+type globalOptions struct {
+	loud bool
+}
+
 func NewRootCmd() *cobra.Command {
-	var loud bool
+	opts := &globalOptions{}
 
 	cmd := &cobra.Command{
 		Use:   "greeter [name]",
@@ -16,7 +20,7 @@ func NewRootCmd() *cobra.Command {
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			msg := fmt.Sprintf("Hello, %s!", args[0])
-			if loud {
+			if opts.loud {
 				msg = strings.ToUpper(msg)
 			}
 			_, err := fmt.Fprintln(cmd.OutOrStdout(), msg)
@@ -24,6 +28,8 @@ func NewRootCmd() *cobra.Command {
 		},
 	}
 
-	cmd.Flags().BoolVarP(&loud, "loud", "l", false, "shout the greet (in uppercase)")
+	cmd.PersistentFlags().BoolVarP(&opts.loud, "loud", "l", false, "shout the greet (in uppercase)")
+	// Add subcommands
+	cmd.AddCommand(NewFarewellCmd(opts))
 	return cmd
 }

@@ -55,6 +55,55 @@ func Test_RootCmd(t *testing.T) {
 	}
 }
 
+func Test_FarewellSubCommand(t *testing.T) {
+	tests := []struct {
+		name    string
+		args    []string
+		want    string
+		wantErr bool
+	}{
+		{
+			name: "default farewell",
+			args: []string{"farewell", "Gopher"},
+			want: "Goodbye, Gopher!\n",
+		},
+		{
+			name: "loud flag before subcommand",
+			args: []string{"--loud", "farewell", "Gopher"},
+			want: "GOODBYE, GOPHER!\n",
+		},
+		{
+			name: "loud flag after subcommand",
+			args: []string{"farewell", "-l", "Gopher"},
+			want: "GOODBYE, GOPHER!\n",
+		},
+		{
+			name:    "missing name argument",
+			args:    []string{"farewell"},
+			wantErr: true,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			cmd := NewRootCmd()
+			var out bytes.Buffer
+			cmd.SetOut(&out)
+			cmd.SetErr(&out)
+			cmd.SetArgs(tc.args)
+
+			err := cmd.Execute()
+			if (err != nil) != tc.wantErr {
+				t.Fatalf("Execute() error = %v, wantErr %v", err, tc.wantErr)
+			}
+
+			if !tc.wantErr && out.String() != tc.want {
+				t.Errorf("got %q, want %q", out.String(), tc.want)
+			}
+		})
+	}
+}
+
 // func Test_RootCmd_DefaultGreeting(t *testing.T) {
 // 	// Setup
 // 	cmd := NewRootCmd()

@@ -229,3 +229,130 @@ func main() {
     }
 }
 ```
+
+> Commit: #f0f33c9
+
+## Subcomando: `farewell`
+
+Vamos a añadir un subcomando `farewell`, que también quermeos que acepte el *flag* `--loud`, por lo que vamos a convertir el *flag* "local" en un *flag* persistente (global).
+
+Empezamos escribiendo el test:
+
+```go
+func Test_FarewellSubCommand(t *testing.T) {
+    tests := []struct {
+        name    string
+        args    []string
+        want    string
+        wantErr bool
+    }{
+        {
+            name: "default farewell",
+            args: []string{"farewell", "Gopher"},
+            want: "Goodbye, Gopher!\n",
+        },
+        {
+            name: "loud flag before subcommand",
+            args: []string{"--loud", "farewell", "Gopher"},
+            want: "GOODBYE, GOPHER!\n",
+        },
+        {
+            name: "loud flag after subcommand",
+            args: []string{"farewell", "-l", "Gopher"},
+            want: "GOODBYE, GOPHER!\n",
+        },
+        {
+            name:    "missing name argument",
+            args:    []string{"farewell"},
+            wantErr: true,
+        },
+    }
+
+    for _, tc := range tests {
+        t.Run(tc.name, func(t *testing.T) {
+            cmd := NewRootCmd()
+            var out bytes.Buffer
+            cmd.SetOut(&out)
+            cmd.SetErr(&out)
+            cmd.SetArgs(tc.args)
+
+            err := cmd.Execute()
+            if (err != nil) != tc.wantErr {
+                t.Fatalf("Execute() error = %v, wantErr %v", err, tc.wantErr)
+            }
+
+            if !tc.wantErr && out.String() != tc.want {
+                t.Errorf("got %q, want %q", out.String(), tc.want)
+            }
+        })
+    }
+}
+```
+
+Como el comando `greeter` esperaba un solo parámetro (el *nombre*) y ahora tenemos el subcomando `farewell` y el nombre, los tests fallan.
+
+### Crear la *factory* para el subcomando
+
+En vez de promocionar el *flag* `--load` y convertirlo en una variable global, definimos un `struct` que se encargará de gestionar las opciones compartidas: `NewFarewellCmd(opts *globalOptions)`.
+
+Creamos el fichero `cmd/farewell.go`:
+
+```go
+func NewFarewellCmd(opts *globalOptions) *cobra.Command {
+    return &cobra.Command{Use: "farewell [name]",
+        Short: "Prints a friendly farewell",
+        Args:  cobra.ExactArgs(1),
+        RunE: func(cmd *cobra.Command, args []string) error {
+            msg := fmt.Sprintf("Goodbye, %s!", args[0])
+            if opts.loud {
+                msg = strings.ToUpper(msg)
+            }
+            _, err := fmt.Fprintln(cmd.OutOrStdout(), msg)
+            return err
+        },
+    }
+}
+```
+
+En el fichero `root.go` definiremos el *struct* `globalOptions`:
+
+```go
+type globalOptions struct {
+    loud bool
+}
+```
+
+También tenemos que cambiar la definición y el uso del *flag* `--loud` y añadir el subcomando `farewellp`:
+
+```go
+func NewRootCmd() *cobra.Command {
+    opts := &globalOptions{}
+
+    cmd := &cobra.Command{
+        Use:   "greeter [name]",
+        Short: "Prints a friendly greeting",
+        Args:  cobra.ExactArgs(1),
+        RunE: func(cmd *cobra.Command, args []string) error {
+            msg := fmt.Sprintf("Hello, %s!", args[0])
+            if opts.loud {
+                msg = strings.ToUpper(msg)
+            }
+            _, err := fmt.Fprintln(cmd.OutOrStdout(), msg)
+            return err
+        },
+    }
+
+    cmd.PersistentFlags().BoolVarP(&opts.loud, "loud", "l", false, "shout the greet (in uppercase)") // now it's a PersistentFlag (it was a Flag before)
+    // Add subcommands
+    cmd.AddCommand(NewFarewellCmd(opts)) // adding the 'farewell' subcommand
+    return cmd
+}
+```
+
+Una vez actualizado el código, podemos comproar que los tests vuelven a pasar:
+
+```shell
+$ go test ./...
+?       github.com/xaviatwork/greeter   [no test files]
+ok      github.com/xaviatwork/greeter/cmd       0.072s
+```
