@@ -104,3 +104,75 @@ Ahora que tenemos la funcionalidad básica de la aplicación, vamos a añadir nu
 
 > Antes de continuar una de las cosas **clave** a la hora de poder *testear* los comandos de la aplicación es que tenemos que devolver la salida hacia un `io.Writer`, por lo que no debemos usar **nunca** `fmt.Println()` ni nada parecido; la gracia está en que usando `fmt.Fprintln()`, por ejemplo, podemos escribir hacia `os.Stdout()` o podemos capturar la salida en un `bytes.Buffer` (que implementa `io.Writer`) de manera que podemos capturar la salida esperada con la obtenida en los tests.
 
+## *Table tests*
+
+Ahora vemos a modificar el contenido del fichero `root_test.go`; usaremos *table tests* para probar todos los casos posibles; tanto los anteriores como los nuevos con el *flag* `--load`.
+
+Como antes, empezamos definiendo el test (sabiendo que fallará):
+
+```go
+func Test_RootCmd(t *testing.T) {
+    tests := []struct {
+        name    string
+        args    []string
+        want    string
+        wantErr bool
+    }{
+        {
+            name: "default greeting",
+            args: []string{"Gopher"},
+            want: "Hello, Gopher!\n",
+        },
+        {
+            name: "loud long flag",
+            args: []string{"--loud", "Gopher"},
+            want: "HELLO, GOPHER!\n",
+        },
+        {
+            name: "loud short flag",
+            args: []string{"-l", "Gopher"},
+            want: "HELLO, GOPHER!\n",
+        },
+        {
+            name:    "mising name argument",
+            args:    []string{},
+            wantErr: true,
+        },
+    }
+
+    for _, tc := range tests {
+        t.Run(tc.name, func(t *testing.T) {
+            // Setup
+            cmd := NewRootCmd()
+            var out bytes.Buffer
+            cmd.SetOut(&out)
+            cmd.SetErr(&out)
+            cmd.SetArgs(tc.args)
+            // Act
+            err := cmd.Execute()
+            if (err != nil) != tc.wantErr {
+                t.Fatalf("Execute() error: %v, wantErr %v", err, tc.wantErr)
+            }
+            // Assert
+            if !tc.wantErr && out.String() != tc.want {
+                t.Errorf("got %q but want %v", out.String(), tc.want)
+            }
+        })
+    }
+}
+```
+
+Y efectivamente, falla:
+
+```shell
+$ go test ./...
+?       github.com/xaviatwork/greeter   [no test files]
+--- FAIL: Test_RootCmd (0.01s)
+    --- FAIL: Test_RootCmd/loud_long_flag (0.00s)
+        root_test.go:48: Execute() error: unknown flag: --loud, wantErr false
+    --- FAIL: Test_RootCmd/loud_short_flag (0.00s)
+        root_test.go:48: Execute() error: unknown shorthand flag: 'l' in -l, wantErr false
+FAIL
+FAIL    github.com/xaviatwork/greeter/cmd       0.066s
+FAIL
+```

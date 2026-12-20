@@ -5,23 +5,73 @@ import (
 	"testing"
 )
 
-func Test_RootCmd_DefaultGreeting(t *testing.T) {
-	// Setup
-	cmd := NewRootCmd()
-	var out bytes.Buffer
-	cmd.SetOut(&out)                // especificamos que la salida de los comandos se redirija aquí
-	cmd.SetArgs([]string{"Gopher"}) // parámetros que pasaremos al comando
-
-	// Act
-	err := cmd.Execute()
-
-	// Assert
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
+func Test_RootCmd(t *testing.T) {
+	tests := []struct {
+		name    string
+		args    []string
+		want    string
+		wantErr bool
+	}{
+		{
+			name: "default greeting",
+			args: []string{"Gopher"},
+			want: "Hello, Gopher!\n",
+		},
+		{
+			name: "loud long flag",
+			args: []string{"--loud", "Gopher"},
+			want: "HELLO, GOPHER!\n",
+		},
+		{
+			name: "loud short flag",
+			args: []string{"-l", "Gopher"},
+			want: "HELLO, GOPHER!\n",
+		},
+		{
+			name:    "mising name argument",
+			args:    []string{},
+			wantErr: true,
+		},
 	}
 
-	want := "Hello, Gopher!\n"
-	if got := out.String(); got != want {
-		t.Errorf("got %q but want %q", got, want)
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			// Setup
+			cmd := NewRootCmd()
+			var out bytes.Buffer
+			cmd.SetOut(&out)
+			cmd.SetErr(&out)
+			cmd.SetArgs(tc.args)
+			// Act
+			err := cmd.Execute()
+			if (err != nil) != tc.wantErr {
+				t.Fatalf("Execute() error: %v, wantErr %v", err, tc.wantErr)
+			}
+			// Assert
+			if !tc.wantErr && out.String() != tc.want {
+				t.Errorf("got %q but want %v", out.String(), tc.want)
+			}
+		})
 	}
 }
+
+// func Test_RootCmd_DefaultGreeting(t *testing.T) {
+// 	// Setup
+// 	cmd := NewRootCmd()
+// 	var out bytes.Buffer
+// 	cmd.SetOut(&out)                // especificamos que la salida de los comandos se redirija aquí
+// 	cmd.SetArgs([]string{"Gopher"}) // parámetros que pasaremos al comando
+
+// 	// Act
+// 	err := cmd.Execute()
+
+// 	// Assert
+// 	if err != nil {
+// 		t.Fatalf("unexpected error: %v", err)
+// 	}
+
+// 	want := "Hello, Gopher!\n"
+// 	if got := out.String(); got != want {
+// 		t.Errorf("got %q but want %q", got, want)
+// 	}
+// }
