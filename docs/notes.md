@@ -215,3 +215,17 @@ $ go test ./...
 ?       github.com/xaviatwork/greeter   [no test files]
 ok      github.com/xaviatwork/greeter/cmd       0.065s
 ```
+
+> Commit: #34b1de5
+
+## `main.go`
+
+Ahora que la lógica para el comando se ha probado, la funcionalidad de `main.go` es, simplemente, llamar el método `Execute()` del commando `root` y gestionar el *exit code*:
+
+```go
+func main() {
+    if err := cmd.NewRootCmd().Execute(); err != nil {
+        os.Exit(1)
+    }
+}
+```
